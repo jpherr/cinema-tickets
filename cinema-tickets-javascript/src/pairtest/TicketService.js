@@ -20,6 +20,13 @@ export default class TicketService {
   purchaseTickets(accountId, ...ticketTypeRequests) {
     this.#validateAccountId(accountId);
     this.#validateTicketRequests(ticketTypeRequests);
+
+    const counts = this.#countByType(ticketTypeRequests);
+    const totalCost = counts.ADULT * TICKET_PRICES.ADULT + counts.CHILD * TICKET_PRICES.CHILD;
+    const totalSeats = counts.ADULT + counts.CHILD;
+
+    this.#paymentService.makePayment(accountId, totalCost);
+    this.#seatReservationService.reserveSeat(accountId, totalSeats);
   }
 
   #validateAccountId(accountId) {
