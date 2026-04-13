@@ -1,12 +1,55 @@
-import TicketTypeRequest from './lib/TicketTypeRequest.js';
 import InvalidPurchaseException from './lib/InvalidPurchaseException.js';
 
+const TICKET_PRICES = {
+  ADULT: 25,
+  CHILD: 15,
+  INFANT: 0,
+};
+
+const MAX_TICKETS = 25;
+
 export default class TicketService {
-  /**
-   * Should only have private methods other than the one below.
-   */
+  #paymentService;
+  #seatReservationService;
+
+  constructor(paymentService, seatReservationService) {
+    this.#paymentService = paymentService;
+    this.#seatReservationService = seatReservationService;
+  }
 
   purchaseTickets(accountId, ...ticketTypeRequests) {
-    // throws InvalidPurchaseException
+    this.#validateAccountId(accountId);
+    this.#validateTicketRequests(ticketTypeRequests);
+  }
+
+  #validateAccountId(accountId) {
+    if (!Number.isInteger(accountId) || accountId <= 0) {
+      throw new InvalidPurchaseException();
+    }
+  }
+
+  #validateTicketRequests(ticketTypeRequests) {
+    if (ticketTypeRequests.length === 0) {
+      throw new InvalidPurchaseException();
+    }
+
+    const counts = this.#countByType(ticketTypeRequests);
+
+    const totalTickets = Object.values(counts).reduce((sum, n) => sum + n, 0);
+    if (totalTickets > MAX_TICKETS) {
+      throw new InvalidPurchaseException();
+    }
+
+    if (counts.ADULT === 0) {
+      throw new InvalidPurchaseException();
+    }
+  }
+
+  #countByType(ticketTypeRequests) {
+    const counts = { ADULT: 0, CHILD: 0, INFANT: 0 };
+    for (const request of ticketTypeRequests) {
+      counts[request.getTicketType()] += request.getNoOfTickets();
+    }
+    return counts;
   }
 }
